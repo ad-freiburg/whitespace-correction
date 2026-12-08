@@ -5,7 +5,7 @@ description = "Correct missing or spurious whitespaces in text."
 authors = [{ name = "Sebastian Walter", email = "swalter@cs.uni-freiburg.de" }]
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 
 keywords = ["nlp", "text", "correction", "whitespace"]
 
@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Utilities",
 ]
 
-dependencies = ["dtpu==0.2.4", "transformers>=4.26.0"]
+dependencies = ["dtpu==0.2.4", "transformers>=5.0"]
 
 [project.scripts]
 "wsc" = "whitespace_correction.api.cli:main"

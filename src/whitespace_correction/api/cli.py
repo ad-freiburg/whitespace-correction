@@ -1,5 +1,5 @@
 from io import TextIOWrapper
-from typing import Iterator, Optional, Union
+from collections.abc import Iterator
 
 from text_utils.api.cli import TextProcessingCli
 from text_utils import data
@@ -35,8 +35,8 @@ class WhitespaceCorrectionCli(TextProcessingCli):
         self,
         processor: WhitespaceCorrector,
         path: str,
-        lang: Optional[str],
-        out_file: Union[str, TextIOWrapper]
+        lang: str | None,
+        out_file: str | TextIOWrapper
     ):
         processor.correct_file(
             path,

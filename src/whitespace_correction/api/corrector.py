@@ -2,7 +2,8 @@ from io import TextIOWrapper
 import math
 import os
 import sys
-from typing import Any, Dict, List, Tuple, Optional, Union, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 import torch
 from torch import nn
@@ -33,7 +34,7 @@ class WhitespaceCorrector(TextProcessor):
     task = "whitespace correction"
 
     @classmethod
-    def available_models(cls) -> List[ModelInfo]:
+    def available_models(cls) -> list[ModelInfo]:
         return [
             ModelInfo(
                 name="eo_large_byte",
@@ -95,7 +96,7 @@ class WhitespaceCorrector(TextProcessor):
     @classmethod
     def _model_from_config(
         cls,
-        cfg: Dict[str, Any],
+        cfg: dict[str, Any],
         device: Device
     ) -> nn.Module:
         input_tokenizer = tokenization.Tokenizer.from_config(cfg["input_tokenizer"])
@@ -118,7 +119,7 @@ class WhitespaceCorrector(TextProcessor):
         raise NotImplementedError
 
     @property
-    def supported_languages(self) -> Optional[List[str]]:
+    def supported_languages(self) -> list[str] | None:
         lang_cfg = self.cfg["input_tokenizer"].get("language")
         if lang_cfg is None:
             return None
@@ -128,7 +129,7 @@ class WhitespaceCorrector(TextProcessor):
     def __init__(
         self,
         model: nn.Module,
-        cfg: Dict[str, Any],
+        cfg: dict[str, Any],
         device: Device = "cuda"
     ) -> None:
         super().__init__(model, cfg, device)
@@ -147,7 +148,7 @@ class WhitespaceCorrector(TextProcessor):
         self._pfx = self.input_tokenizer.num_prefix_tokens()
         self._sfx = self.input_tokenizer.num_suffix_tokens()
 
-    def _build_inference_loader_config(self) -> Dict[str, Any]:
+    def _build_inference_loader_config(self) -> dict[str, Any]:
         input_tokenizer = tokenization.Tokenizer.from_config(self.cfg["input_tokenizer"])
         pfx = input_tokenizer.num_prefix_tokens()
         sfx = input_tokenizer.num_suffix_tokens()
@@ -169,7 +170,7 @@ class WhitespaceCorrector(TextProcessor):
             "window_config": window_cfg,
         }
 
-    def _prepare_batch(self, batch: data.InferenceBatch) -> Dict[str, Any]:
+    def _prepare_batch(self, batch: data.InferenceBatch) -> dict[str, Any]:
         token_ids_np, pad_mask_np, lengths, info = batch.tensors()
         inputs = {
             "token_ids": torch.from_numpy(token_ids_np).to(non_blocking=True, device=self.device),
@@ -179,7 +180,7 @@ class WhitespaceCorrector(TextProcessor):
         }
         return inputs
 
-    def _inference(self, inputs: Dict[str, Any]) -> Any:
+    def _inference(self, inputs: dict[str, Any]) -> Any:
         if self._encoder_only:
             outputs, _ = self.model(**inputs)
             return outputs
@@ -192,14 +193,14 @@ class WhitespaceCorrector(TextProcessor):
         def _decode_fn(
             token_ids: torch.Tensor,
             **kwargs: Any
-        ) -> Tuple[torch.Tensor, Dict[str, Any]]:
+        ) -> tuple[torch.Tensor, dict[str, Any]]:
             decoded = self.model.decode(
                 token_ids,
                 **kwargs
             )
             return decoded, {}
 
-        def _kwargs_select_fn(kwargs: Dict[str, Any], mask: torch.Tensor) -> Dict[str, Any]:
+        def _kwargs_select_fn(kwargs: dict[str, Any], mask: torch.Tensor) -> dict[str, Any]:
             return {
                 "memories": {"encoder": kwargs["memory"][mask]},
                 "memory_padding_masks": {"encoder": kwargs["memory_padding_mask"][mask]}
@@ -228,7 +229,7 @@ class WhitespaceCorrector(TextProcessor):
         # either copy the correct input char or add a whitespace,
         # also makes sure that no doubled whitespaces are returned
         def _custom_select_fn() -> IdxSelectFn:
-            def _select(scores: torch.Tensor, indices: List[int]) -> Tuple[torch.Tensor, torch.Tensor]:
+            def _select(scores: torch.Tensor, indices: list[int]) -> tuple[torch.Tensor, torch.Tensor]:
                 token_ids = []
                 log_probs = []
                 for dist, idx in zip(scores, indices):
@@ -271,8 +272,8 @@ class WhitespaceCorrector(TextProcessor):
 
     def _process_results(
         self,
-        items: List[data.InferenceItem],
-        outputs: List[Any],
+        items: list[data.InferenceItem],
+        outputs: list[Any],
     ) -> data.InferenceData:
         assert len(items) > 0 and len(items) == len(outputs)
         if self._encoder_only:
@@ -337,14 +338,14 @@ class WhitespaceCorrector(TextProcessor):
 
     def correct_text(
         self,
-        inputs: Union[str, List[str]],
-        languages: Optional[List[str]] = None,
+        inputs: str | list[str],
+        languages: list[str] | None = None,
         batch_size: int = 16,
-        batch_max_tokens: Optional[int] = None,
+        batch_max_tokens: int | None = None,
         sort: bool = True,
-        num_threads: Optional[int] = None,
+        num_threads: int | None = None,
         show_progress: bool = False
-    ) -> Union[str, List[str]]:
+    ) -> str | list[str]:
         input_is_string = isinstance(inputs, str)
         assert (
             input_is_string
@@ -401,14 +402,14 @@ class WhitespaceCorrector(TextProcessor):
 
     def correct_iter(
         self,
-        iter: Iterator[Tuple[str, Optional[str]]],
+        iter: Iterator[tuple[str, str | None]],
         batch_size: int = 16,
-        batch_max_tokens: Optional[int] = None,
+        batch_max_tokens: int | None = None,
         sort: bool = True,
-        num_threads: Optional[int] = None,
+        num_threads: int | None = None,
         return_raw: bool = False,
         show_progress: bool = False
-    ) -> Union[Iterator[str], Iterator[data.InferenceData]]:
+    ) -> Iterator[str] | Iterator[data.InferenceData]:
         loader = self._get_loader(
             (data.InferenceData(s, language=l) for s, l in iter),
             batch_size,
@@ -447,15 +448,15 @@ class WhitespaceCorrector(TextProcessor):
         self,
         input_file: str,
         input_file_format: str = "text",
-        output_file: Optional[Union[TextIOWrapper, str]] = None,
+        output_file: TextIOWrapper | str | None = None,
         output_file_format: str = "text",
-        language: Optional[str] = None,
+        language: str | None = None,
         batch_size: int = 16,
-        batch_max_tokens: Optional[int] = None,
+        batch_max_tokens: int | None = None,
         sort: bool = True,
-        num_threads: Optional[int] = None,
+        num_threads: int | None = None,
         show_progress: bool = False
-    ) -> Optional[Iterator[str]]:
+    ) -> Iterator[str] | None:
         assert input_file_format in self.supported_input_formats(), f"unsupported input file format {input_file_format}, \
         must be one of {self.supported_input_formats()}"
         assert output_file_format in self.supported_output_formats(), f"unsupported output file format {output_file_format}, \

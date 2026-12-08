@@ -1,5 +1,5 @@
 import time
-from typing import Dict, Any
+from typing import Any
 
 from flask import Response, jsonify, request, abort
 
@@ -13,7 +13,7 @@ from whitespace_correction.api.corrector import WhitespaceCorrector
 class WhitespaceCorrectionServer(TextProcessingServer):
     text_processor_cls = WhitespaceCorrector
 
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config: dict[str, Any]):
         super().__init__(config)
         self.batch_size = self.config.get("batch_size", 1)
         if "batch_max_tokens" in self.config:
