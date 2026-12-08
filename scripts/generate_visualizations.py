@@ -1,6 +1,5 @@
 import argparse
 import os
-from typing import Optional, List
 
 import pandas as pd
 
@@ -52,11 +51,11 @@ def parse_args() -> argparse.Namespace:
 def attention_chart(
         name: str,
         attention_map: np.ndarray,
-        x_labels: List[str],
-        y_labels_left: List[str],
+        x_labels: list[str],
+        y_labels_left: list[str],
         x_label: str,
         y_label_left: str,
-        output_tokens: Optional[List[str]] = None
+        output_tokens: list[str] | None = None
 ) -> alt.Chart:
     T, S = attention_map.shape
 

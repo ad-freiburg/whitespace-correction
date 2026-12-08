@@ -1,5 +1,5 @@
 import copy
-from typing import Dict, Any, Optional, Tuple, Union
+from typing import Any
 
 import torch
 from torch import nn
@@ -18,7 +18,7 @@ class Model(nn.Module):
         self,
         token_ids: torch.Tensor,
         **kwargs: Any
-    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         raise NotImplementedError
 
 
@@ -36,7 +36,7 @@ class PretrainedEncoderWithHead(Model):
         self,
         token_ids: torch.Tensor,
         **kwargs: Any
-    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         enc, kwargs = self.encoder(token_ids, **kwargs)
         output = self.head(enc, **kwargs)
         return output, self.encoder.additional_losses()
@@ -58,7 +58,7 @@ class EncoderWithHead(Model):
         self,
         token_ids: torch.Tensor,
         **kwargs: Any
-    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         emb, pos_emb, kwargs = self.embedding(token_ids, **kwargs)
         enc, kwargs = self.encoder(emb, pos=pos_emb, **kwargs)
         output = self.head(enc, **kwargs)
@@ -71,10 +71,10 @@ class EncoderDecoderWithHead(Model):
         encoder_embedding: Embedding,
         encoder: Encoder,
         decoder: Decoder,
-        head: Union[Head, Tuple[int, int]],
+        head: Head | tuple[int, int],
         share_encoder_embedding_with_decoder_embedding: bool = False,
         share_decoder_embedding_with_head: bool = False,
-        decoder_embedding: Optional[Embedding] = None,
+        decoder_embedding: Embedding | None = None,
     ):
         super().__init__()
         self.encoder_embedding = encoder_embedding
@@ -105,7 +105,7 @@ class EncoderDecoderWithHead(Model):
         self,
         token_ids: torch.Tensor,
         **kwargs: Any
-    ) -> Tuple[torch.Tensor, Dict[str, Any]]:
+    ) -> tuple[torch.Tensor, dict[str, Any]]:
         emb, pos_emb, kwargs = self.encoder_embedding(token_ids, **kwargs)
         enc, kwargs = self.encoder(emb, pos_emb, **kwargs)
         return enc, kwargs
@@ -130,7 +130,7 @@ class EncoderDecoderWithHead(Model):
         self,
         _: torch.Tensor,
         **__: Any
-    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         raise NotImplementedError
 
 
@@ -154,7 +154,7 @@ class ByT5Encoder(Encoder):
         self,
         token_ids: torch.Tensor,
         **kwargs: Any
-    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         enc = self.encoder(
             input_ids=token_ids,
             attention_mask=(token_ids != self.pad_token_id).long()
@@ -176,12 +176,12 @@ class ByT5WithHead(Model):
         self,
         token_ids: torch.Tensor,
         **kwargs: Any
-    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         enc, kwargs = self.encoder(token_ids, **kwargs)
         return self.head(enc, **kwargs)
 
 
-def pretrained_encoder_from_config(cfg: Dict[str, Any], input_tokenizer: tokenization.Tokenizer) -> Encoder:
+def pretrained_encoder_from_config(cfg: dict[str, Any], input_tokenizer: tokenization.Tokenizer) -> Encoder:
     if cfg["type"] == "byt5":
         pad_token_id = input_tokenizer.pad_token_id()
         assert "name" in cfg, "name must be provided for byt5 encoder"
@@ -191,9 +191,9 @@ def pretrained_encoder_from_config(cfg: Dict[str, Any], input_tokenizer: tokeniz
 
 
 def model_from_config(
-    cfg: Dict[str, Any],
+    cfg: dict[str, Any],
     input_tokenizer: tokenization.Tokenizer,
-    output_tokenizer: Optional[tokenization.Tokenizer],
+    output_tokenizer: tokenization.Tokenizer | None,
 ) -> Model:
     cfg = copy.deepcopy(cfg)
     model_type = cfg.pop("type")
